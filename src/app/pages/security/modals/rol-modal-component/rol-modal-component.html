@@ -1,0 +1,45 @@
+<p mat-dialog-title class="modal-title">
+    {{ isEditMode() ? 'Editar rol' : 'Agregar rol' }}
+    <button mat-icon-button class="close-button" matTooltip="Cerrar" mat-dialog-close>
+        <mat-icon>close</mat-icon>
+    </button>
+</p>
+<mat-dialog-content>
+    <form (submit)="onSave($event)">
+        <div class="form-input-container">
+            <label for="nameRol" class="label-input-container required-field">Nombre:</label>
+            <mat-form-field appearance="outline" class="custom-input" subscriptSizing="dynamic">
+                <input matInput id="nameRol" class="text-uppercase" [formField]="roleForm.nombre_rol"
+                    [errorStateMatcher]="rolError.matcher" soloLetras
+                    (input)="errorService.limpiarCampoBackend(backendErrors, 'nombre_rol')"
+                    placeholder="Ej. Administrador">
+            </mat-form-field>
+            @if (rolError.mostrarErrores()) {
+                <mat-error class="error-list-container">
+                    <div class="error-list">
+                        @for (error of rolError.errores(); track error.kind) {
+                            <div class="error-row">
+                                <img [src]="errorIconPath()" class="error-icon" alt="Error" width="16" height="16" />
+                                <span>{{ error.message }}</span>
+                            </div>
+                        }
+                    </div>
+                </mat-error>
+            }
+        </div>
+        <div class="form-input-container">
+            <label for="state" class="label-input-container custom-switch required-field">Estado:</label>
+            <mat-slide-toggle id="state" [checked]="isActive()" (change)="isActive.set($event.checked)">
+                <p class="txt-switch">
+                    El rol está <span class="state-text">&nbsp;{{statusText().toLowerCase()}}.</span>
+                </p>
+            </mat-slide-toggle>
+        </div>
+        <mat-dialog-actions align="end">
+            <button mat-button type="button" mat-dialog-close>Cancelar</button>
+            <button mat-button type="submit" [disabled]="isLoading()">
+                {{ isLoading() ? 'Guardando...' : (isEditMode() ? 'Actualizar' : 'Guardar') }}
+            </button>
+        </mat-dialog-actions>
+    </form>
+</mat-dialog-content>

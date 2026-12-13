@@ -1,0 +1,38 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins'as m;
+
+th.mat-column-acciones,
+th.mat-column-estado {
+    text-align: center;
+}
+
+.mat-column-id {
+    width: 5%;
+}
+
+.mat-column-nombre {
+    width: 35%;
+}
+
+.mat-column-ruc {
+    width: 10%;
+}
+
+.mat-column-email {
+    width: 20%;
+}
+
+.mat-column-telefono {
+    width: 10%;
+}
+
+.mat-column-estado {
+    text-align:center;
+    width: 10%;
+}
+
+.mat-column-acciones{
+    text-align:center;
+    vertical-align: middle;
+    width: 10%;
+}

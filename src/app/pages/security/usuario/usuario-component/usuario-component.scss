@@ -1,0 +1,49 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins'as m;
+
+th.mat-column-actions,
+th.mat-column-state {
+    text-align: center;
+}
+th.mat-column-role{
+    text-align:center;
+    vertical-align: middle;
+    width: 30%;
+}
+
+.mat-column-id {
+    width: 5%;
+}
+
+.mat-column-username {
+    width: 10%;
+}
+
+.mat-column-name {
+    width: 30%;
+}
+
+td.mat-column-role {
+    @include m.layout-flex();
+}
+
+.mat-column-state {
+    width: 10%;
+    text-align: center !important;
+}
+
+.mat-column-actions {
+    text-align: center !important;
+    vertical-align: middle;
+    width: 15%;
+
+    button + button{
+        margin-left: 0.5rem;
+    }
+}
+
+.row-blocked {
+    ::ng-deep td {
+        background-color: rgba(255, 182, 193, 0.5) !important;
+    }
+}

@@ -1,0 +1,27 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins'as m;
+
+th.mat-column-state,
+th.mat-column-menus,
+th.mat-column-action {
+    text-align: center;
+}
+
+.mat-column-id {
+    width: 5%;
+}
+
+.mat-column-name {
+    width: 25%;
+}
+
+.mat-column-menus {
+    width: 60%;
+    text-align: left;
+}
+
+.mat-column-state,
+.mat-column-action {
+    width: 5%;
+    text-align: center;
+}

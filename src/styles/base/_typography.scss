@@ -1,0 +1,6 @@
+@use 'abstracts' as *;
+
+html {
+  // Escalado fluido de la raíz (afecta a todos los 'rem')
+  font-size: 16px; // Base para escritorio
+}
