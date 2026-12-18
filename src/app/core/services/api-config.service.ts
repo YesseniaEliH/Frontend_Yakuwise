@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
@@ -6,7 +7,7 @@ import { Injectable, signal } from '@angular/core';
 
 export class ApiConfigService {
   // URL base del servidor API
-  private readonly baseUrl = signal('http://127.0.0.1:8000');
+  private readonly baseUrl = signal(environment.apiUrl);
 
   // Endpoint específico para roles
   readonly rolesEndpoint = signal(`${this.baseUrl()}/security/roles/`);
