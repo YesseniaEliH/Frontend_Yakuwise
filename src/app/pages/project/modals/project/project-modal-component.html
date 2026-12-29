@@ -1,0 +1,83 @@
+<p mat-dialog-title class="modal-title">
+    {{ isEditMode() ? 'Editar proyecto' : 'Agregar proyecto' }}
+    <button mat-icon-button class="close-button" matTooltip="Cerrar" mat-dialog-close>
+        <mat-icon>close</mat-icon>
+    </button>
+</p>
+<mat-dialog-content>
+    <form (submit)="onSave($event)">
+        <div class="form-projects">
+            <div class="form-input-container">
+                <label for="proyecto" class="label-input-container required-field">Nombre del proyecto:</label>
+                <mat-form-field appearance="outline" class="custom-input" subscriptSizing="dynamic">
+                    <input matInput id="proyecto" class="text-mayusc" [formField]="projectForm.nombre_proyecto"
+                        [errorStateMatcher]="nombreProyectoError.matcher"
+                        (input)="errorService.limpiarCampoBackend(backendErrors, 'nombre_proyecto')"
+                        placeholder="Ej. Planta de Tratamiento Buena Ventura 2026" soloLetrasNumeros>
+                </mat-form-field>
+                @if (nombreProyectoError.mostrarErrores()) {
+                    <mat-error class="error-list-container">
+                        <div class="error-list">
+                            @for (error of nombreProyectoError.errores(); track error.kind) {
+                                <div class="error-row">
+                                    <img [src]="errorIconPath()" class="error-icon" alt="Error" width="16" height="16" />
+                                    <span>{{ error.message }}</span>
+                                </div>
+                            }
+                        </div>
+                    </mat-error>
+                }
+            </div>
+            <div class="form-input-container">
+                <label for="clientSelect" class="label-input-container required-field">Cliente:</label>
+                <mat-form-field appearance="outline" class="custom-input" subscriptSizing="dynamic">
+                    <mat-select id="clientSelect" [formField]="projectForm.id_cliente">
+                        <mat-option [value]="0">Seleccione una opción</mat-option>
+                        @for (c of customers(); track c.id) {
+                            <mat-option [value]="c.id">{{ c.nombre_cliente }}</mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
+                @if (projectForm.id_cliente().invalid() && projectForm.id_cliente().touched()) {
+                    <mat-error class="error-list-container">
+                        <div class="error-list">
+                            @for (error of projectForm.id_cliente().errors(); track error.kind) {
+                                <div class="error-row">
+                                    <img [src]="errorIconPath()" class="error-icon" alt="Error" width="16" height="16" />
+                                    <span>{{ error.message }}</span>
+                                </div>
+                            }
+                        </div>
+                    </mat-error>
+                }
+            </div>
+            <div class="form-input-container">
+                <label for="estado" class="label-input-container custom-switch required-field">Estado:</label>
+                <mat-slide-toggle id="estado" [checked]="projectModel().estado" (change)="projectModel.update(m => ({...m, estado: $event.checked}))" [disabled]="isSaving()">
+                    <p class="txt-switch">
+                        El proyecto está <span class="state-text">&nbsp;{{projectModel().estado ? 'activo' : 'inactivo'}}.</span>
+                    </p>
+                </mat-slide-toggle>
+            </div>
+            @if (esSuperusuario) {
+                <fieldset class="photo-options">
+                    <legend class="label-input-container">Fotos (servicio adicional):</legend>
+                    <mat-slide-toggle id="fotosActividades" [checked]="!!projectModel().fotos_actividades" [disabled]="isSaving()"
+                        (change)="projectModel.update(m => ({...m, fotos_actividades: $event.checked}))">
+                        <p class="txt-switch">En actividades: cada actividad lleva de 1 a 5 fotos obligatorias.</p>
+                    </mat-slide-toggle>
+                    <mat-slide-toggle id="fotosMediciones" [checked]="!!projectModel().fotos_mediciones" [disabled]="isSaving()"
+                        (change)="projectModel.update(m => ({...m, fotos_mediciones: $event.checked}))">
+                        <p class="txt-switch">En mediciones: se puede adjuntar una foto a cada lectura.</p>
+                    </mat-slide-toggle>
+                </fieldset>
+            }
+        </div>
+        <mat-dialog-actions align="end">
+            <button type="button" mat-button mat-dialog-close>Cancelar</button>
+            <button type="submit" mat-button [disabled]="isSaving()">
+                {{ isSaving() ? 'Guardando...' : (isEditMode() ? 'Actualizar' : 'Guardar') }}
+            </button>
+        </mat-dialog-actions>
+    </form>
+</mat-dialog-content>

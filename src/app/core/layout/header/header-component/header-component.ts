@@ -1,6 +1,6 @@
 import { Component, inject, OnInit, OnDestroy } from '@angular/core';
 import { TitleCasePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SidebarService } from '../../../../shared/services/sidebar.service';
 import { AuthService } from '../../../services/auth.service';
 import {MatMenuModule} from '@angular/material/menu';
@@ -9,10 +9,12 @@ import {MatIconModule} from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { LoginResponse } from '../../../../shared/interfaces/login-interface';
 import { Subscription } from 'rxjs';
+import { NotificationBellComponent } from '../notification-bell/notification-bell-component';
+import { rolActual } from '../../../../shared/utils/usuario';
 
 @Component({
   selector: 'app-header-component',
-  imports: [TitleCasePipe, MatButtonModule, MatMenuModule, MatIconModule, MatDividerModule],
+  imports: [TitleCasePipe, MatButtonModule, MatMenuModule, MatIconModule, MatDividerModule, NotificationBellComponent, RouterLink],
   templateUrl: './header-component.html',
   styleUrl: './header-component.scss',
 })
@@ -29,6 +31,9 @@ export class HeaderComponent implements OnInit, OnDestroy {
   roles: LoginResponse['data']['roles'] = [];
   selectedRoleId: number | null = null;
   nombres:string = "";
+  foto: string | null = null;
+  /** El enlace firmado de la foto vence: si no carga se muestra el ícono. */
+  fotoFallida = false;
   private userDataSubscription: Subscription | null = null;
   isRefreshing = false;
 
@@ -40,6 +45,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       this.nombreUsuario = userData.nombre_usuario;
       this.nombres = userData.nombre;
       this.roles = userData.roles;
+      this.setFoto(userData.foto);
       
       // Set default role if none is selected
       let currentSelectedRole = this.authService.getSelectedRole();
@@ -63,6 +69,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
         this.nombreUsuario = userData.nombre_usuario;
         this.nombres = userData.nombre;
         this.roles = userData.roles;
+        this.setFoto(userData.foto);
         
         // Set default role if none is selected
         let currentSelectedRole = this.authService.getSelectedRole();
@@ -80,6 +87,18 @@ export class HeaderComponent implements OnInit, OnDestroy {
       }
     });
 
+  }
+
+  /** Rol con el que se está trabajando, en la forma de la persona ("Supervisora"). */
+  get rolTexto(): string {
+    return rolActual(this.authService.getUserData(), this.selectedRoleId);
+  }
+
+  private setFoto(foto: string | null | undefined): void {
+    if ((foto ?? null) !== this.foto) {
+      this.foto = foto ?? null;
+      this.fotoFallida = false;
+    }
   }
 
   onRoleSelect(roleId: number): void {

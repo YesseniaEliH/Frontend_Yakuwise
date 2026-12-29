@@ -1,7 +1,7 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 
 function processNestedValue(valor: any): Record<string, string[]> {
@@ -49,7 +49,7 @@ function flattenDetalles(detalles: any): string[] {
 }
 
 function buildErrorResponse(err: HttpErrorResponse, body: any, mapaErrores: any) {
-  const mensajeGeneral = body?.error
+  const mensajeGeneral = body?.error || body?.detail
     || (mapaErrores ? 'Error de validación. Revisa los campos registrados.' : 'Ocurrió un problema inesperado en el servidor.');
   const detalles = mapaErrores ? flattenDetalles(mapaErrores) : [];
 
@@ -69,7 +69,10 @@ export const errorParserInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((err: HttpErrorResponse) => {
       if (err.status === 401) {
         authService.clearSession();
-        router.navigate(['/login']);
+        // Varias peticiones pueden fallar a la vez: solo la primera guarda a dónde volver
+        if (!router.url.startsWith('/login')) {
+          router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
+        }
         const mensaje = 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.';
         return throwError(() => ({ status: 401, mensajeGeneral: mensaje, mensajeCompleto: mensaje }));
       }
@@ -77,6 +80,15 @@ export const errorParserInterceptor: HttpInterceptorFn = (req, next) => {
       if (err.status === 0) {
         const mensaje = 'No se pudo conectar al servidor. Revisa tu conexión.';
         return throwError(() => ({ status: 0, mensajeGeneral: mensaje, mensajeCompleto: mensaje }));
+      }
+
+      // Una descarga (responseType 'blob') recibe también el error como archivo
+      if (err.error instanceof Blob) {
+        return from(err.error.text()).pipe(switchMap(texto => {
+          let cuerpo: any = null;
+          try { cuerpo = JSON.parse(texto); } catch { /* no era JSON */ }
+          return buildErrorResponse(err, cuerpo, null);
+        }));
       }
 
       const body = err.error && typeof err.error === 'object' ? (err.error as any) : null;

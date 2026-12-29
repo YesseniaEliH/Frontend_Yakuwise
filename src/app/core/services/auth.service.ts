@@ -67,6 +67,11 @@ export class AuthService {
     return parsedData;
   }
 
+  /** Hay que volver a iniciar sesión para que una sesión antigua lo traiga. */
+  esSuperusuario(): boolean {
+    return this.getUserData()?.es_superusuario === true;
+  }
+
   isLoggedIn(): boolean {
     return !!this.getToken();
   }
@@ -94,11 +99,6 @@ export class AuthService {
   getSelectedRole(): number | null {
     const roleId = localStorage.getItem(this.SELECTED_ROLE_KEY);
     return roleId ? Number.parseInt(roleId, 10) : null;
-  }
-
-  clearSelectedRole(): void {
-    localStorage.removeItem(this.SELECTED_ROLE_KEY);
-    this.selectedRoleSubject.next(null);
   }
 
   getDefaultRole(userData: LoginResponse['data']): number {

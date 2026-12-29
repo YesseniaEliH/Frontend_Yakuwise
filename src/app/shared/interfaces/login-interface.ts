@@ -22,6 +22,10 @@ export interface LoginResponse {
     last_login: string;
     pass_actualizado: boolean;
     token: string;
+    /** Ve y administra todo; es quien asigna proyectos a los administradores. */
+    es_superusuario?: boolean;
+    /** Foto de perfil: enlace firmado que vence a las pocas horas. */
+    foto?: string | null;
     roles: Array<{
       id_rol: number;
       nombre_rol: string;

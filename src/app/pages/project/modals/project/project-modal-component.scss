@@ -1,0 +1,17 @@
+.form-projects {
+    display: grid;
+    grid-template-columns: 1fr;
+    row-gap: 0.25rem;
+
+    .text-mayusc {
+        text-transform: uppercase;
+    }
+}
+
+.photo-options {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    border: 0;
+}

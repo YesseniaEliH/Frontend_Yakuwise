@@ -1,0 +1,137 @@
+// Colores validados para fondo blanco. En modo oscuro la tarjeta los cambia por variables CSS.
+$serie: #257de0;
+$fuera: var(--grafico-fuera, #dc3c3d);
+$superficie: var(--grafico-superficie, #ffffff);
+$tinta: var(--grafico-tinta, #191919);
+$tinta-secundaria: var(--grafico-tinta-2, #666666);
+$cuadricula: var(--grafico-cuadricula, #e7e7e7);
+$eje: var(--grafico-eje, #c2c2c2);
+// Verde de estado "conforme": solo como velo de la zona permitida
+$permitido: var(--grafico-permitido, #0aac23);
+
+:host {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+svg {
+    display: block;
+    overflow: visible;
+    // El dedo puede recorrer el gráfico en horizontal sin bloquear el desplazamiento vertical
+    touch-action: pan-y;
+    cursor: crosshair;
+
+    // El marco solo aparece al llegar con el teclado, no al tocar o hacer clic
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--acento-linea, var(--acento, #{$serie}));
+        outline-offset: 4px;
+        border-radius: 4px;
+    }
+}
+
+.grid {
+    stroke: $cuadricula;
+    stroke-width: 1;
+}
+
+.axis {
+    stroke: $eje;
+    stroke-width: 1;
+}
+
+.tick {
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    fill: $tinta-secundaria;
+}
+
+.limit {
+    fill: none;
+    stroke: $tinta-secundaria;
+    stroke-width: 1.5;
+    stroke-dasharray: 6 4;
+}
+
+.limit-label {
+    font-size: 11px;
+    font-weight: 500;
+    fill: $tinta-secundaria;
+}
+
+.allowed {
+    fill: $permitido;
+    fill-opacity: var(--grafico-velo-permitido, 0.08);
+}
+
+.series-area {
+    fill: var(--acento-linea, var(--acento, #{$serie}));
+    fill-opacity: var(--grafico-velo-serie, 0.1);
+}
+
+.series {
+    fill: none;
+    stroke: var(--acento-linea, var(--acento, #{$serie}));
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.crosshair {
+    stroke: $eje;
+    stroke-width: 1;
+}
+
+.marker {
+    fill: var(--acento-linea, var(--acento, #{$serie}));
+    stroke: $superficie;
+    stroke-width: 2;
+
+    &.out {
+        fill: $fuera;
+        stroke-linejoin: round;
+    }
+}
+
+.tooltip {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 9rem;
+    max-width: 14rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--grafico-borde, rgba(11, 11, 11, 0.1));
+    border-radius: 0.5rem;
+    background: $superficie;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    font-size: 0.8rem;
+    color: $tinta-secundaria;
+    pointer-events: none;
+
+    strong {
+        font-size: 1rem;
+        color: $tinta;
+    }
+}
+
+.out-label {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 500;
+    color: $tinta;
+
+    mat-icon {
+        width: 16px;
+        height: 16px;
+        font-size: 16px;
+        color: $fuera;
+    }
+}

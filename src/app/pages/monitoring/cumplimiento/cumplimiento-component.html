@@ -1,0 +1,366 @@
+<section class="container">
+    <div class="title-container">
+        <div class="title-body">
+            <p class="title">Cumplimiento</p>
+        </div>
+        <div class="menu-route">
+            <svg class="icon-home" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" routerLink="/home/welcome/">
+                <path fill="currentColor"
+                    d="M261.56 101.28a8 8 0 0 0-11.06 0L66.4 277.15a8 8 0 0 0-2.47 5.79L63.9 448a32 32 0 0 0 32 32H192a16 16 0 0 0 16-16V328a8 8 0 0 1 8-8h80a8 8 0 0 1 8 8v136a16 16 0 0 0 16 16h96.06a32 32 0 0 0 32-32V282.94a8 8 0 0 0-2.47-5.79Z" />
+                <path fill="currentColor"
+                    d="m490.91 244.15l-74.8-71.56V64a16 16 0 0 0-16-16h-48a16 16 0 0 0-16 16v32l-57.92-55.38C272.77 35.14 264.71 32 256 32c-8.68 0-16.72 3.14-22.14 8.63l-212.7 203.5c-6.22 6-7 15.87-1.34 22.37A16 16 0 0 0 43 267.56L250.5 69.28a8 8 0 0 1 11.06 0l207.52 198.28a16 16 0 0 0 22.59-.44c6.14-6.36 5.63-16.86-.76-22.97" />
+            </svg>
+            &nbsp;&nbsp;
+            <p class="module">Seguimiento y control&nbsp;</p>
+            <p>/ Cumplimiento</p>
+        </div>
+    </div>
+
+    <div class="body-container">
+        <div class="report-page">
+            <div class="info-box" role="note">
+                <mat-icon aria-hidden="true">info</mat-icon>
+                <p>
+                    Resume, para todos sus proyectos y plantas, qué porcentaje de las mediciones del periodo quedó
+                    dentro del límite permitido (norma o límite técnico). Las anormalidades abiertas son las que
+                    siguen pendientes hoy. Al final, «Gestión de anormalidades» muestra cómo se atendieron las
+                    detectadas en el periodo y qué acciones se tomaron. Con «Ver tendencias» abre los gráficos de una planta.
+                </p>
+            </div>
+
+            <div class="filters">
+                    <div class="period">
+                        <mat-button-toggle-group aria-label="Periodo" hideSingleSelectionIndicator [value]="periodo()"
+                            (change)="elegirPeriodo($event.value)">
+                            <mat-button-toggle value="7">7 días</mat-button-toggle>
+                            <mat-button-toggle value="30">30 días</mat-button-toggle>
+                            <mat-button-toggle value="90">90 días</mat-button-toggle>
+                            <mat-button-toggle value="personalizado">Fechas</mat-button-toggle>
+                        </mat-button-toggle-group>
+                        @if (periodo() === 'personalizado') {
+                            <div class="dates">
+                                <label>Desde
+                                    <input type="date" [value]="desde()" [max]="hasta() || hoy"
+                                        (change)="elegirFecha('desde', $any($event.target).value)">
+                                </label>
+                                <label>Hasta
+                                    <input type="date" [value]="hasta()" [min]="desde()" [max]="hoy"
+                                        (change)="elegirFecha('hasta', $any($event.target).value)">
+                                </label>
+                            </div>
+                        }
+                    </div>
+            </div>
+
+            @if (errorFechas()) {
+                <p class="message" role="alert">{{ errorFechas() }}</p>
+            } @else if (error()) {
+                <div class="state-box">
+                    <p>{{ error() }}</p>
+                    <button type="button" class="link-button" (click)="cargar()">Reintentar</button>
+                </div>
+            } @else if (cumplimiento(); as c) {
+                <p class="period-label">
+                    {{ c.resumen.proyectos }} {{ c.resumen.proyectos === 1 ? 'proyecto' : 'proyectos' }} ·
+                    {{ c.resumen.plantas }} {{ c.resumen.plantas === 1 ? 'planta' : 'plantas' }} ·
+                    del {{ c.desde | date: 'dd/MM/yyyy' }} al {{ c.hasta | date: 'dd/MM/yyyy' }}
+                </p>
+                <div class="compliance" [class.refreshing]="cargando()" [attr.aria-busy]="cargando()">
+                    <dl class="kpis">
+                        <div class="kpi kpi-main" [attr.data-nivel]="nivel(c.resumen.cumplimiento)">
+                            <dt>Cumplimiento</dt>
+                            <dd>
+                                @if (c.resumen.cumplimiento !== null) {
+                                    {{ c.resumen.cumplimiento | number: '1.0-1' }}&nbsp;%
+                                } @else { — }
+                            </dd>
+                            <small>de las mediciones con límite</small>
+                        </div>
+                        <div class="kpi">
+                            <dt>Mediciones evaluadas</dt>
+                            <dd>{{ c.resumen.evaluadas }}</dd>
+                            <small>de {{ c.resumen.mediciones }} registradas</small>
+                        </div>
+                        <div class="kpi" [attr.data-nivel]="c.resumen.fuera_de_limite ? 'bajo' : null">
+                            <dt>Fuera de límite</dt>
+                            <dd>{{ c.resumen.fuera_de_limite }}</dd>
+                            <small>en el periodo</small>
+                        </div>
+                        <div class="kpi" [attr.data-nivel]="c.resumen.anormalidades_abiertas ? 'regular' : null">
+                            <dt>Anormalidades abiertas</dt>
+                            <dd>{{ c.resumen.anormalidades_abiertas }}</dd>
+                            <small>pendientes hoy</small>
+                        </div>
+                    </dl>
+
+                    @for (proyecto of c.proyectos; track proyecto.id_proyecto) {
+                        <article class="card project">
+                            <header class="project-header">
+                                <div>
+                                    <h3>{{ proyecto.nombre_proyecto }}</h3>
+                                    <small>{{ proyecto.nombre_cliente }}</small>
+                                </div>
+                                <span class="badge" [attr.data-nivel]="nivel(proyecto.cumplimiento)">
+                                    @if (proyecto.cumplimiento !== null) {
+                                        {{ proyecto.cumplimiento | number: '1.0-1' }}&nbsp;% cumplimiento
+                                    } @else { Sin mediciones evaluadas }
+                                </span>
+                            </header>
+
+                            <div class="table-wrap">
+                                <table class="plants-table">
+                                    <caption class="sr-only">Cumplimiento por planta de {{ proyecto.nombre_proyecto }}</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Planta</th>
+                                            <th scope="col">Cumplimiento</th>
+                                            <th scope="col" class="num">Fuera de límite</th>
+                                            <th scope="col" class="num">Anormalidades abiertas</th>
+                                            <th scope="col">Última medición</th>
+                                            <th scope="col"><span class="sr-only">Acciones</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @for (pl of proyecto.plantas; track pl.id_planta) {
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ pl.nombre_planta }}</strong>
+                                                    <small class="sub">{{ pl.nombre_tipo_planta }}</small>
+                                                </td>
+                                                <td>
+                                                    @if (pl.cumplimiento !== null) {
+                                                        <div class="meter-cell">
+                                                            <span class="meter" [attr.data-nivel]="nivel(pl.cumplimiento)" aria-hidden="true">
+                                                                <span [style.width.%]="pl.cumplimiento"></span>
+                                                            </span>
+                                                            <span class="meter-value">{{ pl.cumplimiento | number: '1.0-1' }}&nbsp;%</span>
+                                                        </div>
+                                                    } @else {
+                                                        <span class="muted">Sin mediciones evaluadas</span>
+                                                    }
+                                                </td>
+                                                <td class="num">{{ pl.fuera_de_limite }} de {{ pl.evaluadas }}</td>
+                                                <td class="num">
+                                                    @if (pl.anormalidades_abiertas) {
+                                                        <span class="out-chip">{{ pl.anormalidades_abiertas }}</span>
+                                                    } @else { 0 }
+                                                </td>
+                                                <td>
+                                                    @if (pl.ultima_medicion) {
+                                                        {{ pl.ultima_medicion | date: 'dd/MM/yyyy' }}
+                                                    } @else {
+                                                        <span class="muted">Sin mediciones</span>
+                                                    }
+                                                </td>
+                                                <td class="actions">
+                                                    <button type="button" class="link-button" (click)="verTendencias(pl.id_planta)">
+                                                        Ver tendencias
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            @if (proyecto.parametros_criticos.length) {
+                                <div class="critical">
+                                    <span class="critical-title">Parámetros con más mediciones fuera de límite:</span>
+                                    <ul>
+                                        @for (par of proyecto.parametros_criticos; track par.id_parametro) {
+                                            <li>{{ par.nombre_parametro }} <strong>{{ par.fuera_de_limite }}</strong></li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </article>
+                    } @empty {
+                        <div class="state-box"><p>No tiene proyectos con plantas activas.</p></div>
+                    }
+
+                    <!-- Gestión de las anormalidades detectadas en el periodo -->
+                    @if (c.gestion_anormalidades; as g) {
+                        <section class="card management" aria-labelledby="titulo-gestion">
+                            <header class="project-header">
+                                <div>
+                                    <h3 id="titulo-gestion">Gestión de anormalidades</h3>
+                                    <small>Detectadas del {{ c.desde | date: 'dd/MM/yyyy' }} al {{ c.hasta | date: 'dd/MM/yyyy' }}, con su estado de hoy</small>
+                                </div>
+                                @if (g.resumen.porcentaje_cerradas !== null) {
+                                    <span class="badge" [attr.data-nivel]="nivel(g.resumen.porcentaje_cerradas)">
+                                        {{ g.resumen.porcentaje_cerradas | number: '1.0-1' }}&nbsp;% cerradas
+                                    </span>
+                                }
+                            </header>
+
+                            @if (g.resumen.detectadas === 0) {
+                                <p class="empty">No se detectaron anormalidades en este periodo.</p>
+                            } @else {
+                                <dl class="kpis">
+                                    <div class="kpi">
+                                        <dt>Detectadas</dt>
+                                        <dd>{{ g.resumen.detectadas }}</dd>
+                                        <small>en el periodo</small>
+                                    </div>
+                                    <div class="kpi" data-nivel="bueno">
+                                        <dt>Cerradas</dt>
+                                        <dd>{{ g.resumen.cerradas }}</dd>
+                                        <small>resueltas</small>
+                                    </div>
+                                    <div class="kpi" [attr.data-nivel]="g.resumen.en_atencion ? 'regular' : null">
+                                        <dt>En atención</dt>
+                                        <dd>{{ g.resumen.en_atencion }}</dd>
+                                        <small>con acciones, sin cerrar</small>
+                                    </div>
+                                    <div class="kpi" [attr.data-nivel]="g.resumen.sin_acciones ? 'bajo' : null">
+                                        <dt>Sin acciones</dt>
+                                        <dd>{{ g.resumen.sin_acciones }}</dd>
+                                        <small>nadie las ha atendido</small>
+                                    </div>
+                                    <div class="kpi">
+                                        <dt>Primera acción</dt>
+                                        <dd class="time">{{ duracion(g.resumen.horas_primera_accion) }}</dd>
+                                        <small>promedio desde que se detectó</small>
+                                    </div>
+                                    <div class="kpi">
+                                        <dt>Tiempo de cierre</dt>
+                                        <dd class="time">{{ duracion(g.resumen.horas_cierre) }}</dd>
+                                        <small>promedio hasta resolverla</small>
+                                    </div>
+                                </dl>
+
+                                <!-- Barra de estados: cerradas, en atención y pendientes -->
+                                <div class="state-split" role="img"
+                                    [attr.aria-label]="g.resumen.cerradas + ' cerradas, ' + g.resumen.en_atencion + ' en atención y ' + g.resumen.pendientes + ' pendientes'">
+                                    @if (g.resumen.cerradas) {
+                                        <span class="seg" data-nivel="bueno" [style.flex-grow]="g.resumen.cerradas">{{ g.resumen.cerradas }}</span>
+                                    }
+                                    @if (g.resumen.en_atencion) {
+                                        <span class="seg" data-nivel="regular" [style.flex-grow]="g.resumen.en_atencion">{{ g.resumen.en_atencion }}</span>
+                                    }
+                                    @if (g.resumen.pendientes) {
+                                        <span class="seg" data-nivel="bajo" [style.flex-grow]="g.resumen.pendientes">{{ g.resumen.pendientes }}</span>
+                                    }
+                                </div>
+                                <ul class="state-legend" aria-hidden="true">
+                                    <li><span class="dot" data-nivel="bueno"></span>Cerradas</li>
+                                    <li><span class="dot" data-nivel="regular"></span>En atención</li>
+                                    <li><span class="dot" data-nivel="bajo"></span>Pendientes</li>
+                                </ul>
+
+                                @if (g.plantas.length > 1) {
+                                    <div class="table-wrap">
+                                        <table class="plants-table">
+                                            <caption class="sr-only">Gestión de anormalidades por planta</caption>
+                                            <thead>
+                                                <tr>
+                                                    <th scope="col">Planta</th>
+                                                    <th scope="col" class="num">Detectadas</th>
+                                                    <th scope="col" class="num">Cerradas</th>
+                                                    <th scope="col" class="num">En atención</th>
+                                                    <th scope="col" class="num">Pendientes</th>
+                                                    <th scope="col" class="num">Sin acciones</th>
+                                                    <th scope="col">Primera acción</th>
+                                                    <th scope="col">Cierre</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @for (pl of g.plantas; track pl.id_planta) {
+                                                    <tr>
+                                                        <td>{{ pl.nombre_planta }}<small class="sub">{{ pl.nombre_proyecto }}</small></td>
+                                                        <td class="num">{{ pl.detectadas }}</td>
+                                                        <td class="num">{{ pl.cerradas }}</td>
+                                                        <td class="num">{{ pl.en_atencion }}</td>
+                                                        <td class="num">{{ pl.pendientes }}</td>
+                                                        <td class="num">
+                                                            @if (pl.sin_acciones) { <span class="out-chip">{{ pl.sin_acciones }}</span> } @else { 0 }
+                                                        </td>
+                                                        <td>{{ duracion(pl.horas_primera_accion) }}</td>
+                                                        <td>{{ duracion(pl.horas_cierre) }}</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                }
+
+                                <div class="list-header">
+                                    <h4>Detalle y acciones tomadas</h4>
+                                    <mat-button-toggle-group aria-label="Filtrar por estado" hideSingleSelectionIndicator
+                                        [value]="filtroEstado()" (change)="filtroEstado.set($event.value)">
+                                        <mat-button-toggle value="">Todas</mat-button-toggle>
+                                        <mat-button-toggle value="PENDIENTE">Pendientes</mat-button-toggle>
+                                        <mat-button-toggle value="EN_ATENCION">En atención</mat-button-toggle>
+                                        <mat-button-toggle value="CERRADA">Cerradas</mat-button-toggle>
+                                    </mat-button-toggle-group>
+                                </div>
+                                @if (g.total_listadas < g.resumen.detectadas) {
+                                    <p class="muted list-note">Se muestran las {{ g.total_listadas }} más recientes de {{ g.resumen.detectadas }}.</p>
+                                }
+
+                                <ul class="anomalies">
+                                    @for (a of anormalidadesFiltradas(); track a.id_anormalidad) {
+                                        <li>
+                                            <details class="anomaly">
+                                                <summary>
+                                                    <span class="state-pill" [attr.data-nivel]="nivelEstado(a.estado)">{{ a.estado_display }}</span>
+                                                    <span class="anomaly-main">
+                                                        <strong>{{ a.medicion.nombre_parametro }}: {{ a.medicion.valor }} {{ a.medicion.unidad }}</strong>
+                                                        <span class="muted">(límite {{ rango(a) }})</span>
+                                                        <small class="sub">
+                                                            {{ a.nombre_planta }} · {{ a.medicion.nombre_etapa }} · {{ a.medicion.nombre_punto_muestreo }} ·
+                                                            {{ a.fecha_anormalidad | date: 'dd/MM/yyyy HH:mm' }}
+                                                        </small>
+                                                    </span>
+                                                    <span class="anomaly-side">
+                                                        <span>{{ tiempoGestion(a) }}</span>
+                                                        <small class="sub">
+                                                            {{ a.acciones.length === 1 ? '1 acción' : a.acciones.length + ' acciones' }}
+                                                        </small>
+                                                    </span>
+                                                    <mat-icon class="chevron" aria-hidden="true">expand_more</mat-icon>
+                                                </summary>
+
+                                                <div class="anomaly-body">
+                                                    <p class="muted">
+                                                        {{ a.tipo_error }} · registrada por {{ a.medicion.usuario }}
+                                                        en el horario {{ a.medicion.nombre_horario }} ({{ a.medicion.hora }})
+                                                    </p>
+                                                    @if (a.acciones.length) {
+                                                        <ol class="timeline">
+                                                            @for (ac of a.acciones; track ac.id_accion_correctiva) {
+                                                                <li>
+                                                                    <span class="when">{{ ac.fecha_accion_correctiva | date: 'dd/MM/yyyy HH:mm' }} · {{ ac.usuario }}</span>
+                                                                    <span>{{ ac.descripcion }}</span>
+                                                                </li>
+                                                            }
+                                                            @if (a.fecha_cierre) {
+                                                                <li class="closed">
+                                                                    <span class="when">{{ a.fecha_cierre | date: 'dd/MM/yyyy HH:mm' }}</span>
+                                                                    <span>Anormalidad cerrada</span>
+                                                                </li>
+                                                            }
+                                                        </ol>
+                                                    } @else {
+                                                        <p class="no-actions">
+                                                            <mat-icon aria-hidden="true">warning</mat-icon>
+                                                            Aún no se registra ninguna acción correctiva.
+                                                        </p>
+                                                    }
+                                                </div>
+                                            </details>
+                                        </li>
+                                    } @empty {
+                                        <li class="muted">No hay anormalidades con este estado.</li>
+                                    }
+                                </ul>
+                            }
+                        </section>
+                    }
+                </div>
+            } @else {
+                <div class="state-box"><mat-spinner diameter="36" /></div>
+            }
+        </div>
+    </div>
+</section>

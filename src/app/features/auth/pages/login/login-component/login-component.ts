@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { form, FormField, maxLength, minLength, required } from '@angular/forms/signals';
 import { MatIcon } from "@angular/material/icon";
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -14,10 +14,11 @@ import { ForgetPasswordModal } from '../../../../../pages/security/modals/forget
 import { FormErrorService } from '../../../../../shared/services/form-error.service';
 import { AppHttpError } from '../../../../../shared/interfaces/error-interface';
 import { UsuarioDirective } from '../../../../../shared/directives/usuario-directive';
+import { LogoAnimadoComponent } from '../../../../../shared/components/logo-animado/logo-animado.component';
 
 @Component({
   selector: 'app-login-component',
-  imports: [FormField, MatIcon, MatFormFieldModule, MatInputModule, MatButtonModule, UsuarioDirective],
+  imports: [FormField, MatIcon, MatFormFieldModule, MatInputModule, MatButtonModule, UsuarioDirective, LogoAnimadoComponent],
   templateUrl: './login-component.html',
   styleUrl: './login-component.scss',
 })
@@ -29,6 +30,7 @@ export class LoginComponent {
   private readonly iconService = inject(IconService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly alertService = inject(AlertService);
   private readonly dialog = inject(MatDialog);
   public errorService = inject(FormErrorService);
@@ -84,7 +86,9 @@ export class LoginComponent {
         this.authService.saveSelectedRole(defaultRole);
         
         if (response.data.pass_actualizado) {
-          this.router.navigate(['/home/welcome']);
+          // Solo rutas propias de la aplicación
+          const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '';
+          this.router.navigateByUrl(/^\/(?!\/)/.test(returnUrl) ? returnUrl : '/home/welcome');
         } else {
           this.router.navigate(['/update-password']);
         }
